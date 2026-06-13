@@ -36,30 +36,26 @@ func buildOverviewLines(nodes []*telemetry.SpanNode) []overviewLine {
 		return nil
 	}
 
-	// Compute depth for each node from the flat list. We reconstruct depth by
-	// checking how many ancestors are in the flatNodes set.
-	depthOf := make(map[string]int, len(nodes))
-	idSet := make(map[string]bool, len(nodes))
+	// Compute depth for each node from the flat list. parentOf indexes
+	// ParentSpanID by SpanID so the ancestor walk is O(1) per hop instead
+	// of an O(N) linear scan — total cost drops from O(N²) to O(N), which
+	// matters for traces with hundreds of spans (keypress redraws the
+	// overview every time).
+	parentOf := make(map[string]string, len(nodes))
 	for _, n := range nodes {
-		idSet[n.Span.SpanID] = true
+		parentOf[n.Span.SpanID] = n.Span.ParentSpanID
 	}
+	depthOf := make(map[string]int, len(nodes))
 	for _, n := range nodes {
 		d := 0
 		p := n.Span.ParentSpanID
-		for p != "" && idSet[p] {
-			d++
-			// Walk up by finding the parent node's parent.
-			found := false
-			for _, m := range nodes {
-				if m.Span.SpanID == p {
-					p = m.Span.ParentSpanID
-					found = true
-					break
-				}
-			}
-			if !found {
+		for p != "" {
+			pp, ok := parentOf[p]
+			if !ok {
 				break
 			}
+			d++
+			p = pp
 		}
 		depthOf[n.Span.SpanID] = d
 	}
