@@ -39,6 +39,14 @@ func (r *FIFOReader) Run(ctx context.Context) <-chan Event {
 	return ch
 }
 
+// openResult carries the outcome of an asynchronous os.Open. The pair is
+// shipped over a buffered channel so the opener goroutine can exit even
+// when its caller has already returned via ctx.Done.
+type openResult struct {
+	f   *os.File
+	err error
+}
+
 // openWithCtx opens the FIFO for reading. Because os.Open on a FIFO
 // blocks until a writer attaches, the syscall is delegated to a
 // short-lived goroutine with a buffered result channel so ctx
@@ -46,32 +54,61 @@ func (r *FIFOReader) Run(ctx context.Context) <-chan Event {
 //
 // Lifecycle contract: on ctx cancel, the inner os.Open goroutine
 // continues to block until either (a) a writer attaches — at which
-// point the goroutine receives the *os.File, sends to the buffered
-// channel, and exits, or (b) the FIFO is unlink()ed via RemoveFIFO,
-// which causes os.Open to return an error and the goroutine to exit.
-// Callers MUST ensure RemoveFIFO is called on shutdown (deferred in
-// main.go) so abandoned readers are not permanent.
+// point the goroutine receives the *os.File and sends to the buffered
+// channel, or (b) the FIFO is unlink()ed via RemoveFIFO, which causes
+// os.Open to return an error. In case (a), if the os.Open completed
+// nearly simultaneously with ctx.Done, the select's pseudo-random
+// choice may pick ctx.Done — leaving the *os.File orphaned in the
+// buffered channel. waitForOpen drains that case so the fd is closed
+// immediately rather than waiting for the GC finalizer (which may not
+// fire in time during SIGTERM / reconnect storms).
+// Callers MUST still ensure RemoveFIFO is called on shutdown so
+// abandoned os.Open syscalls on missing writers can unblock.
 func openWithCtx(ctx context.Context, path string) (*os.File, error) {
-	type result struct {
-		f   *os.File
-		err error
-	}
-	done := make(chan result, 1) // buffered so the inner goroutine never leaks via send
+	done := make(chan openResult, 1) // buffered so the inner goroutine never leaks via send
 	go func() {
 		f, err := os.Open(path)
-		done <- result{f, err}
-		// If the result is consumed below, f is owned by the caller.
-		// If ctx cancelled first, the buffered send still succeeded
-		// and this goroutine exits cleanly — but f is leaked unless
-		// the caller drains the channel. The reader loop in Run()
-		// always drains via a follow-up open or by returning, so f is
-		// not retained beyond the reader goroutine's lifetime.
+		done <- openResult{f, err}
 	}()
+	return waitForOpen(ctx, done)
+}
+
+// waitForOpen selects between ctx cancellation and the buffered result
+// channel populated by an opener goroutine. On ctx.Done, any *os.File
+// that already arrived is closed via a non-blocking drain so it does
+// not leak. Extracted from openWithCtx so the drain behaviour can be
+// tested deterministically without racing against os.Open scheduling.
+//
+// The pre-select ctx.Err() check is deliberate: if the caller is
+// already cancelled when we're called, a Go select with both channels
+// ready picks pseudo-randomly — meaning the caller could receive a
+// valid *os.File they never asked for. The pre-check forces the
+// "caller already gave up" case onto the drain path every time.
+func waitForOpen(ctx context.Context, done <-chan openResult) (*os.File, error) {
+	if err := ctx.Err(); err != nil {
+		drainOpenResult(done)
+		return nil, err
+	}
 	select {
 	case <-ctx.Done():
+		drainOpenResult(done)
 		return nil, ctx.Err()
 	case res := <-done:
 		return res.f, res.err
+	}
+}
+
+// drainOpenResult performs a non-blocking read from done; if a result
+// is present, the *os.File (if any) is closed so the fd is reclaimed.
+// Used by waitForOpen on the ctx.Done path to plug the leak window
+// where os.Open and ctx cancellation race.
+func drainOpenResult(done <-chan openResult) {
+	select {
+	case res := <-done:
+		if res.f != nil {
+			_ = res.f.Close()
+		}
+	default:
 	}
 }
 
