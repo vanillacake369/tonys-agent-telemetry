@@ -142,6 +142,72 @@ func TestFanOut_DropMode_TUIAndSnapshotLossless(t *testing.T) {
 	}
 }
 
+// TestFanOut_DropMode_LogsFirstAndPeriodicTotals verifies the F9 fix:
+// the DroppedExportSpans counter was already there but was effectively
+// invisible to operators. The fix logs the first drop + every
+// dropLogInterval'th cumulative drop so a TAT_DEBUG=1 run shows
+// sustained back-pressure events instead of silently losing spans.
+func TestFanOut_DropMode_LogsFirstAndPeriodicTotals(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	fan := NewFanOut(FanOutConfig{BufSize: 1, OTLPDropPolicy: Drop})
+
+	var (
+		mu   sync.Mutex
+		logs []string
+	)
+	fan.logf = func(format string, args ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		logs = append(logs, format)
+	}
+
+	in := make(chan telemetry.Span, 16)
+	tuiCh, exportCh, recordCh := fan.Split(ctx, in)
+
+	// Drain TUI + snapshot fast; STARVE the export consumer so every
+	// span beyond the buffer drops.
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range tuiCh {
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range recordCh {
+		}
+	}()
+	// exportCh has NO consumer → drops will start almost immediately.
+
+	const N = int(dropLogInterval) * 2
+	for i := 0; i < N; i++ {
+		in <- telemetry.Span{TraceID: "t", SpanID: strconv.Itoa(i)}
+	}
+	close(in)
+	wg.Wait()
+
+	// drain export so the worker can exit cleanly
+	for range exportCh {
+	}
+
+	mu.Lock()
+	logCount := len(logs)
+	mu.Unlock()
+
+	if got := fan.DroppedExportSpans(); got < int64(dropLogInterval) {
+		t.Fatalf("DroppedExportSpans = %d, want >= %d (test starves export consumer)", got, dropLogInterval)
+	}
+	// Expect at minimum: first-drop log (n=1) + one threshold log (n=1000).
+	// If runtime drops > 2*interval, we'd see 3 logs. Two is the floor.
+	if logCount < 2 {
+		t.Errorf("expected at least 2 drop logs (first + one threshold), got %d (dropped=%d)",
+			logCount, fan.DroppedExportSpans())
+	}
+}
+
 // TestFanOut_CtxCancelClosesAllBranches verifies graceful shutdown.
 func TestFanOut_CtxCancelClosesAllBranches(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
