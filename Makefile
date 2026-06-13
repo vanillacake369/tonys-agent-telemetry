@@ -1,4 +1,4 @@
-.PHONY: build test test-race vet lint lint-strict fmt fmt-check hooks-install clean install ci release-dry demo help
+.PHONY: build test test-race vet lint lint-strict fmt fmt-check hooks-install clean install ci release-dry demo help bench-baseline bench-check archtest
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
@@ -37,6 +37,30 @@ test:
 
 test-race:
 	go test -race -count=1 ./...
+
+# archtest runs only the architectural fitness suite (PHASE3 Phase 0). Cheap;
+# safe to chain into ci. Catches forbidden cross-domain imports BEFORE they
+# propagate.
+archtest:
+	go test -count=1 ./test/archtest/...
+
+# bench-baseline runs every benchmark referenced in test/bench/baseline.txt
+# with a stable iteration budget. Use after a phase is APPROVED to refresh
+# baselines (commit alongside the phase commit).
+bench-baseline:
+	@echo "→ Running PHASE3 baseline benchmarks (3-5 min)..."
+	go test -bench='BenchmarkRenderGraph_5000Spans$$' -benchtime=3s -run=^$$ ./internal/tui/...
+	go test -bench='BenchmarkBuildForests' -benchtime=3s -run=^$$ ./internal/telemetry/...
+	go test -bench='BenchmarkSplitChannel_72kSpans$$' -benchtime=10x -run=^$$ .
+	go test -bench='BenchmarkFIFO_1000Events$$' -benchtime=10x -run=^$$ ./internal/event/... -timeout=120s
+
+# bench-check is the Phase N+1 gate: run the benchmarks and EXIT NON-ZERO if
+# any number exceeds its 110% budget in test/bench/baseline.txt. Phase 0 is
+# install-only; gating is wired into ci in Phase 8.
+bench-check:
+	@echo "TODO Phase 8: parse test/bench/baseline.txt, run benchmarks, compare vs budget."
+	@echo "       For now this target only documents the contract."
+	@cat test/bench/baseline.txt | head -30
 
 fmt:
 	gofmt -w .
@@ -82,8 +106,8 @@ hooks-install:
 	@echo "pre-commit: gofmt + vet + short tests"
 	@echo "commit-msg: Conventional Commits enforcement"
 
-ci: fmt-check vet test-race
-	@echo "ci: fmt + vet + race tests OK. Run 'make lint-new' before each PR."
+ci: fmt-check vet test-race archtest
+	@echo "ci: fmt + vet + race + archtest OK. Run 'make lint-new' before each PR."
 
 install:
 	go install -ldflags "$(LDFLAGS)" .
