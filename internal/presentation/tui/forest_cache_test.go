@@ -98,6 +98,23 @@ func TestForestCache_MissOnOptsChange(t *testing.T) {
 	}
 }
 
+// BenchmarkForestCache_GetHit measures alloc cost on the steady-state cache
+// hit path (60 FPS TUI redraws hit this on every frame). The pre-fix code
+// allocates strings via fmt.Sprintf + strings.Join on every call; the
+// fingerprint refactor should drop the per-iter allocation to 0.
+func BenchmarkForestCache_GetHit(b *testing.B) {
+	c := NewForestCache()
+	spans := buildTestSpans("bench", 100, 30*time.Second)
+	opts := signal.DefaultExtractOpts()
+	opts.InstalledSkills = []string{"skill-a", "skill-b", "skill-c", "skill-d"}
+	c.Get(spans, opts) // warm
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = c.Get(spans, opts)
+	}
+}
+
 // TestForestCache_RaceClean runs concurrent Gets and verifies no data race.
 // Run with: go test -race ./internal/tui/ -run TestForestCache_RaceClean
 func TestForestCache_RaceClean(t *testing.T) {
