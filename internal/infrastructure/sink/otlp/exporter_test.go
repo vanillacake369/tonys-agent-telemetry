@@ -122,6 +122,57 @@ func TestExporter_FlushesOnTimeout(t *testing.T) {
 	<-done
 }
 
+// TestExporter_FlushesLastBatchOnCtxCancel pins the F6b fix: when the
+// run context is cancelled with a non-empty batch, the shutdown flush
+// must still POST. Before the fix, defer e.flush(ctx) was called with
+// the just-cancelled ctx, so context.WithTimeout(cancelledCtx, ...)
+// returned an already-cancelled child and the HTTP request failed
+// immediately — silently dropping the last batch on graceful shutdown.
+func TestExporter_FlushesLastBatchOnCtxCancel(t *testing.T) {
+	var received atomic.Int32
+	var mu sync.Mutex
+	var lastBody []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		mu.Lock()
+		lastBody = b
+		mu.Unlock()
+		received.Add(1)
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	e := New(srv.URL)
+	e.BatchSize = 100              // never reach via count
+	e.BatchTimeout = 1 * time.Hour // never reach via timer
+
+	ctx, cancel := context.WithCancel(context.Background())
+	in := make(chan telemetry.Span, 1)
+	done := make(chan struct{})
+	go func() { _ = e.Run(ctx, in); close(done) }()
+
+	// Enqueue ONE span that will sit in the batch until shutdown.
+	in <- telemetry.Span{TraceID: "trace-final", SpanID: "a", System: "anthropic"}
+	// Give Run a moment to read from the channel into the batch.
+	time.Sleep(20 * time.Millisecond)
+
+	cancel()
+	<-done
+
+	if got := received.Load(); got != 1 {
+		t.Fatalf("expected 1 POST from shutdown flush, got %d", got)
+	}
+	mu.Lock()
+	body := string(lastBody)
+	mu.Unlock()
+	if !strings.Contains(body, "trace-final") {
+		t.Errorf("shutdown POST body missing trace-final: %s", body)
+	}
+}
+
+// TestExporter_FailureIsSilent verifies the Run path swallows transient
+// HTTP errors instead of crashing the long-running goroutine.
 func TestExporter_FailureIsSilent(t *testing.T) {
 	// Unreachable URL — exporter must not panic or block.
 	e := New("http://127.0.0.1:1/v1/traces")
