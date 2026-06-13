@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -55,7 +56,7 @@ func (e *Exporter) Run(ctx context.Context, in <-chan telemetry.Span) error {
 	}
 	timer := time.NewTimer(e.BatchTimeout)
 	defer timer.Stop()
-	defer e.flush(ctx) // drain on exit
+	defer e.flushOnShutdown() // drain on exit using a fresh ctx — see method comment
 
 	for {
 		select {
@@ -70,7 +71,7 @@ func (e *Exporter) Run(ctx context.Context, in <-chan telemetry.Span) error {
 			full := len(e.batch) >= e.BatchSize
 			e.mu.Unlock()
 			if full {
-				e.flush(ctx)
+				_ = e.flush(ctx)
 				if !timer.Stop() {
 					select {
 					case <-timer.C:
@@ -80,18 +81,33 @@ func (e *Exporter) Run(ctx context.Context, in <-chan telemetry.Span) error {
 				timer.Reset(e.BatchTimeout)
 			}
 		case <-timer.C:
-			e.flush(ctx)
+			_ = e.flush(ctx)
 			timer.Reset(e.BatchTimeout)
 		}
 	}
 }
 
-// flush sends the current batch and clears it. Errors are swallowed.
-func (e *Exporter) flush(ctx context.Context) {
+// flushOnShutdown POSTs whatever is left in the batch using a FRESH
+// context, not the just-cancelled run ctx. Without this, the deferred
+// final flush ran under context.WithTimeout(cancelledCtx, ...) which
+// returned an already-cancelled child — every shutdown silently dropped
+// the last batch. Errors are logged so operators running under
+// TAT_DEBUG=1 can see when the final push failed.
+func (e *Exporter) flushOnShutdown() {
+	ctx, cancel := context.WithTimeout(context.Background(), e.HTTPTimeout)
+	defer cancel()
+	if err := e.flush(ctx); err != nil {
+		log.Printf("otlp exporter: final shutdown flush failed: %v", err)
+	}
+}
+
+// flush sends the current batch and clears it. Returns an error so the
+// shutdown path can log; normal-path callers discard with `_ =`.
+func (e *Exporter) flush(ctx context.Context) error {
 	e.mu.Lock()
 	if len(e.batch) == 0 {
 		e.mu.Unlock()
-		return
+		return nil
 	}
 	batch := e.batch
 	e.batch = nil
@@ -100,13 +116,13 @@ func (e *Exporter) flush(ctx context.Context) {
 	payload := encodeTracesJSON(batch)
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return
+		return fmt.Errorf("marshal: %w", err)
 	}
 	rctx, cancel := context.WithTimeout(ctx, e.HTTPTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(rctx, http.MethodPost, e.URL, bytes.NewReader(body))
 	if err != nil {
-		return
+		return fmt.Errorf("new request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	client := e.httpClient
@@ -115,9 +131,10 @@ func (e *Exporter) flush(ctx context.Context) {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return
+		return fmt.Errorf("post: %w", err)
 	}
 	resp.Body.Close()
+	return nil
 }
 
 // EncodeTracesJSON is exposed for tests; converts a batch of Spans to the
