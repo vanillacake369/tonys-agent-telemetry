@@ -147,6 +147,30 @@ else
 fi
 
 echo ""
+echo "=== T12 (PHASE3): architectural fitness — dependency graph + SSoT snapshots ==="
+set +e
+out=$(go test -count=1 ./test/archtest/... 2>&1)
+rc=$?
+set -e
+if [[ $rc == 0 ]]; then
+    ok "architectural fitness gates pass"
+else
+    bad "archtest: $out"
+fi
+
+echo ""
+echo "=== T13 (PHASE3): contract tests — provider Span shape, batch/live, TabModel size ==="
+set +e
+out=$(go test -count=1 ./test/contract/... 2>&1)
+rc=$?
+set -e
+if [[ $rc == 0 ]]; then
+    ok "contract tests pass"
+else
+    bad "contract: $out"
+fi
+
+echo ""
 echo "=== Summary ==="
 echo "  passed: $PASS"
 echo "  failed: $FAIL"
