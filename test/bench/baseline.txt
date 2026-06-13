@@ -1,0 +1,43 @@
+# PHASE3 baseline benchmark numbers — locked at Phase 0 (PHASE3_SPEC §4 Phase 0).
+#
+# Strangler refactor rule: any phase that touches code in these paths must
+# re-run the relevant benchmark and verify the result is ≤ 110% of the
+# baseline below. A regression of >10% blocks the phase from passing its
+# gate. The Phase N+1 review report MUST cite measured numbers next to each
+# baseline entry.
+#
+# Hardware locked at baseline: darwin/arm64, Apple M4. If you re-measure on
+# different hardware, do NOT update these numbers without recording the new
+# hardware fingerprint as a separate row — the comparison is invalid across
+# CPU families.
+#
+# Methodology: -benchtime sized so each row's iteration count is ≥ 10x (so
+# the per-op number is stable). All measurements taken 3 times with -count=3;
+# the median is reported below.
+#
+# How to refresh after a phase:
+#   make bench-check       # compares current run vs this file, fails on regression
+#   make bench-update      # overwrites this file with current measurements
+#     (only run after a phase is approved by user; commit alongside the phase)
+
+hardware: darwin/arm64 Apple M4
+date: 2026-06-13
+phase: 0
+git_sha: 322965f  # post-PHASE3_SPEC commit
+
+benchmark                                                ns/op       budget(110%)
+internal/tui/BenchmarkRenderGraph_5000Spans              1723921     1896313
+internal/telemetry/BenchmarkBuildForests_5000Spans       694402      763842
+internal/telemetry/BenchmarkBuildForests_5000Spans_Branching   631937      695131
+./BenchmarkSplitChannel_72kSpans                         64262162    70688378
+internal/event/BenchmarkFIFO_1000Events                  53595400    58954940
+
+# Reading guide:
+#   ns/op   = nanoseconds per operation (op = one call of the benched function)
+#   budget  = 1.10 × ns/op — Phase N+1 must measure ≤ this number
+#
+# Phase ownership:
+#   RenderGraph                → Phase 6 (TUI shell cleanup), Phase 5.4 (trace extract)
+#   BuildForests               → Phase 5.4 (trace extract)
+#   SplitChannel               → Phase 2 (pipeline.FanOut extract)
+#   FIFO_1000Events            → Phase 3 (event SRP split)
