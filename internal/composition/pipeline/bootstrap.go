@@ -18,6 +18,16 @@ type ProviderBootstrap struct {
 	providers []telemetry.ProviderIngestor
 }
 
+// NewBootstrap returns a ProviderBootstrap that exposes exactly the given
+// providers, in order. Useful when callers need to substitute a subset or
+// a fake (test doubles, deterministic replays). For the canonical
+// production set use DefaultBootstrap instead.
+func NewBootstrap(providers ...telemetry.ProviderIngestor) *ProviderBootstrap {
+	out := make([]telemetry.ProviderIngestor, len(providers))
+	copy(out, providers)
+	return &ProviderBootstrap{providers: out}
+}
+
 // DefaultBootstrap returns a ProviderBootstrap with the four canonical
 // providers in priority order: claudecode (no port), otlp (port 4318
 // if free), vllm (probe :8000), ollama (probe :11434).

@@ -36,6 +36,12 @@ func NewSpanSource(ctx context.Context, replayFile string, bootstrap *ProviderBo
 	go func() {
 		defer close(out)
 		reg.StartAll(ctx, out)
+		// StartAll is async: it launches one goroutine per detected
+		// ingestor and returns immediately. We must wait for ALL of them
+		// to finish writing before closing `out`, otherwise a backfill
+		// write races a closed channel — the panic is silently swallowed
+		// by provider.RecoverIngest and the caller sees an empty stream.
+		reg.Wait()
 	}()
 	return out
 }
