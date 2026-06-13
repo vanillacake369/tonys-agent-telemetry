@@ -2,6 +2,8 @@ package telemetry
 
 import (
 	"context"
+	"errors"
+	"log"
 	"sync"
 )
 
@@ -17,10 +19,16 @@ type Registry struct {
 	all      []ProviderIngestor
 	detected []ProviderIngestor
 	wg       sync.WaitGroup
+	// logf surfaces an Ingest goroutine returning a non-cancellation
+	// error. The original failure mode: a port-bind collision or other
+	// unrecoverable startup error in OTLP/Ollama/vLLM exited silently
+	// because StartAll did `_ = i.Ingest(...)`. Defaults to log.Printf
+	// (visible under TAT_DEBUG=1); tests inject a capture closure.
+	logf func(format string, args ...any)
 }
 
 // NewRegistry returns an empty Registry.
-func NewRegistry() *Registry { return &Registry{} }
+func NewRegistry() *Registry { return &Registry{logf: log.Printf} }
 
 // Register adds an ingestor to the registry. Must be called before StartAll.
 func (r *Registry) Register(i ProviderIngestor) {
@@ -46,7 +54,12 @@ func (r *Registry) StartAll(ctx context.Context, out chan<- Span) {
 			r.wg.Add(1)
 			go func(i ProviderIngestor) {
 				defer r.wg.Done()
-				_ = i.Ingest(ctx, out)
+				if err := i.Ingest(ctx, out); err != nil &&
+					!errors.Is(err, context.Canceled) &&
+					!errors.Is(err, context.DeadlineExceeded) {
+					r.logf("telemetry: provider %s ingest exited with error: %v",
+						i.ProviderID(), err)
+				}
 			}(ing)
 		}
 	}
