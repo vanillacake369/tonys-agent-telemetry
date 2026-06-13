@@ -1,6 +1,8 @@
 package control
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -151,6 +153,65 @@ func TestPreToolUse_DailyCapDenies(t *testing.T) {
 	}
 	if d.Reason != "budget_exceeded" {
 		t.Errorf("Reason = %q, want budget_exceeded", d.Reason)
+	}
+}
+
+// TestPreToolUse_FailsClosedOnSessionBudgetReadError ensures a corrupted
+// budget file does NOT silently fall through to allow. Prior to fix, the
+// engine used `if err == nil && b.CostUSD >= cap` which silently passes on
+// I/O errors — defeating the entire spending guarantee on disk full /
+// permission errors / parse failures.
+func TestPreToolUse_FailsClosedOnSessionBudgetReadError(t *testing.T) {
+	pol := DefaultPolicy()
+	pol.Budget.SessionMaxUSD = 5.0
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "budgets.json"), []byte("{not valid json"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	budgets := NewBudgetStore(dir)
+	denials := NewDenialLog(dir)
+	e := NewEngine(pol, budgets, denials)
+
+	d := e.PreToolUse("sess-1", "Bash", "ls")
+	if d.Action != "deny" {
+		t.Fatalf("Action = %q, want deny (fail-closed on session budget read error); detail: %s", d.Action, d.Detail)
+	}
+	if d.Reason != "budget_read_error" {
+		t.Errorf("Reason = %q, want budget_read_error", d.Reason)
+	}
+
+	recent, err := denials.Recent(1)
+	if err != nil {
+		t.Fatalf("Recent: %v", err)
+	}
+	if len(recent) != 1 || recent[0].Reason != "budget_read_error" {
+		t.Errorf("expected 1 budget_read_error denial logged, got %+v", recent)
+	}
+}
+
+// TestPreToolUse_FailsClosedOnDailyBudgetReadError covers the daily-cap
+// branch with session cap disabled, so DailyTotal is the first reader to
+// see the corrupt file.
+func TestPreToolUse_FailsClosedOnDailyBudgetReadError(t *testing.T) {
+	pol := DefaultPolicy()
+	pol.Budget.SessionMaxUSD = 0
+	pol.Budget.DailyMaxUSD = 50.0
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "budgets.json"), []byte("[]"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	budgets := NewBudgetStore(dir)
+	denials := NewDenialLog(dir)
+	e := NewEngine(pol, budgets, denials)
+
+	d := e.PreToolUse("sess-1", "Bash", "ls")
+	if d.Action != "deny" {
+		t.Fatalf("Action = %q, want deny (fail-closed on daily budget read error); detail: %s", d.Action, d.Detail)
+	}
+	if d.Reason != "budget_read_error" {
+		t.Errorf("Reason = %q, want budget_read_error", d.Reason)
 	}
 }
 

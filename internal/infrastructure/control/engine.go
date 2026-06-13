@@ -38,75 +38,40 @@ func (e *Engine) PreToolUse(sessionID, tool, inputSummary string) Decision {
 
 	// 1. Denylist check.
 	if Match(e.policy.Tools.Denylist, target) {
-		d := Decision{
-			Action: "deny",
-			Reason: "tool_denylisted",
-			Detail: fmt.Sprintf("tool %q matched denylist", target),
-		}
-		_ = e.denials.Append(Denial{
-			Timestamp: time.Now().UTC(),
-			SessionID: sessionID,
-			Tool:      target,
-			Reason:    d.Reason,
-			Detail:    d.Detail,
-		})
-		return d
+		return e.denyAndLog(sessionID, target, "tool_denylisted",
+			fmt.Sprintf("tool %q matched denylist", target))
 	}
 
 	// 2. Allowlist check.
 	if len(e.policy.Tools.Allowlist) > 0 && !Match(e.policy.Tools.Allowlist, target) {
-		d := Decision{
-			Action: "deny",
-			Reason: "tool_not_allowlisted",
-			Detail: fmt.Sprintf("tool %q not in allowlist", target),
-		}
-		_ = e.denials.Append(Denial{
-			Timestamp: time.Now().UTC(),
-			SessionID: sessionID,
-			Tool:      target,
-			Reason:    d.Reason,
-			Detail:    d.Detail,
-		})
-		return d
+		return e.denyAndLog(sessionID, target, "tool_not_allowlisted",
+			fmt.Sprintf("tool %q not in allowlist", target))
 	}
 
-	// 3. Session budget check.
+	// 3. Session budget check. Fail CLOSED on read error — a corrupted or
+	// unreadable budget file must not silently bypass the cap.
 	if e.policy.Budget.SessionMaxUSD > 0 {
 		b, err := e.budgets.Get(sessionID)
-		if err == nil && b.CostUSD >= e.policy.Budget.SessionMaxUSD {
-			d := Decision{
-				Action: "deny",
-				Reason: "budget_exceeded",
-				Detail: fmt.Sprintf("session cost $%.4f >= cap $%.2f", b.CostUSD, e.policy.Budget.SessionMaxUSD),
-			}
-			_ = e.denials.Append(Denial{
-				Timestamp: time.Now().UTC(),
-				SessionID: sessionID,
-				Tool:      target,
-				Reason:    d.Reason,
-				Detail:    d.Detail,
-			})
-			return d
+		if err != nil {
+			return e.denyAndLog(sessionID, target, "budget_read_error",
+				fmt.Sprintf("session budget read failed: %v", err))
+		}
+		if b.CostUSD >= e.policy.Budget.SessionMaxUSD {
+			return e.denyAndLog(sessionID, target, "budget_exceeded",
+				fmt.Sprintf("session cost $%.4f >= cap $%.2f", b.CostUSD, e.policy.Budget.SessionMaxUSD))
 		}
 	}
 
-	// 4. Daily budget check.
+	// 4. Daily budget check. Fail CLOSED on read error.
 	if e.policy.Budget.DailyMaxUSD > 0 {
 		daily, err := e.budgets.DailyTotal()
-		if err == nil && daily >= e.policy.Budget.DailyMaxUSD {
-			d := Decision{
-				Action: "deny",
-				Reason: "budget_exceeded",
-				Detail: fmt.Sprintf("daily total $%.4f >= cap $%.2f", daily, e.policy.Budget.DailyMaxUSD),
-			}
-			_ = e.denials.Append(Denial{
-				Timestamp: time.Now().UTC(),
-				SessionID: sessionID,
-				Tool:      target,
-				Reason:    d.Reason,
-				Detail:    d.Detail,
-			})
-			return d
+		if err != nil {
+			return e.denyAndLog(sessionID, target, "budget_read_error",
+				fmt.Sprintf("daily budget read failed: %v", err))
+		}
+		if daily >= e.policy.Budget.DailyMaxUSD {
+			return e.denyAndLog(sessionID, target, "budget_exceeded",
+				fmt.Sprintf("daily total $%.4f >= cap $%.2f", daily, e.policy.Budget.DailyMaxUSD))
 		}
 	}
 
@@ -123,6 +88,22 @@ func (e *Engine) PreToolUse(sessionID, tool, inputSummary string) Decision {
 	}
 
 	return Decision{Action: "allow"}
+}
+
+// denyAndLog builds a deny Decision, appends a matching Denial to the log,
+// and returns the Decision. Centralises the timestamp + log append that
+// every deny branch needs — keeps the SSoT time.Now() count low and ensures
+// no future deny path forgets to write to the audit log.
+func (e *Engine) denyAndLog(sessionID, tool, reason, detail string) Decision {
+	d := Decision{Action: "deny", Reason: reason, Detail: detail}
+	_ = e.denials.Append(Denial{
+		Timestamp: time.Now().UTC(),
+		SessionID: sessionID,
+		Tool:      tool,
+		Reason:    d.Reason,
+		Detail:    d.Detail,
+	})
+	return d
 }
 
 // PostToolUse updates the session budget with token usage from the assistant turn.
