@@ -106,22 +106,32 @@ func TestAnalyticsPackages_HaveBoundedImports(t *testing.T) {
 	}
 }
 
+// pinnedProviderPackages enumerates every provider/* package whose imports
+// must be constrained. Stale entries here are an active hazard: they cause
+// the rule to silently t.Skipf, leaving the boundary unenforced. The
+// TestPinnedPackagePaths_AllExist guard below fails CI before any drift.
+var pinnedProviderPackages = []string{
+	"internal/infrastructure/provider",
+	"internal/infrastructure/provider/claudecode",
+	"internal/infrastructure/provider/otlp",
+	"internal/infrastructure/provider/vllm",
+	"internal/infrastructure/provider/ollama",
+}
+
+// pinnedSinkPackages: same contract as pinnedProviderPackages, for sinks.
+var pinnedSinkPackages = []string{
+	"internal/infrastructure/sink/otlp",
+}
+
 // TestProviderPackages_OnlyImportTelemetry pins every provider/* package to
 // the telemetry kernel + the shared provider helpers. A provider that starts
 // importing tui or data has crossed a layer boundary.
 func TestProviderPackages_OnlyImportTelemetry(t *testing.T) {
-	providers := []string{
-		"internal/infrastructure/provider",
-		"internal/infrastructure/provider/claudecode",
-		"internal/provider/otlp",
-		"internal/provider/vllm",
-		"internal/provider/ollama",
-	}
 	allowed := []string{
 		"internal/infrastructure/telemetry",
 		"internal/infrastructure/provider", // sub-packages may use the shared helpers (RecoverIngest, safety)
 	}
-	for _, pkg := range providers {
+	for _, pkg := range pinnedProviderPackages {
 		t.Run(pkg, func(t *testing.T) {
 			if !PackageExists(t, pkg) {
 				t.Skipf("%s does not exist yet", pkg)
@@ -138,9 +148,8 @@ func TestProviderPackages_OnlyImportTelemetry(t *testing.T) {
 
 // TestSinkPackages_OnlyImportTelemetry pins the sink layer to the kernel.
 func TestSinkPackages_OnlyImportTelemetry(t *testing.T) {
-	sinks := []string{"internal/sink/otlp"}
 	allowed := []string{"internal/infrastructure/telemetry"}
-	for _, pkg := range sinks {
+	for _, pkg := range pinnedSinkPackages {
 		t.Run(pkg, func(t *testing.T) {
 			if !PackageExists(t, pkg) {
 				t.Skipf("%s does not exist yet", pkg)
@@ -152,6 +161,33 @@ func TestSinkPackages_OnlyImportTelemetry(t *testing.T) {
 					pkg, allowed, diff)
 			}
 		})
+	}
+}
+
+// TestPinnedPackagePaths_AllExist catches the "stale path silently skips"
+// rot pattern: if a pinned provider/sink path no longer resolves to a real
+// package, the boundary rule above degenerates into a no-op skip. This
+// guard fails loudly so the path is corrected (or the entry removed) at
+// the moment of drift, not months later.
+func TestPinnedPackagePaths_AllExist(t *testing.T) {
+	cases := []struct {
+		group   string
+		varName string
+		paths   []string
+	}{
+		{"providers", "pinnedProviderPackages", pinnedProviderPackages},
+		{"sinks", "pinnedSinkPackages", pinnedSinkPackages},
+	}
+	for _, c := range cases {
+		for _, p := range c.paths {
+			t.Run(c.group+"/"+p, func(t *testing.T) {
+				if !PackageExists(t, p) {
+					t.Errorf("pinned %s path %q does not resolve to a real package — "+
+						"either fix the path or remove the entry from %s",
+						c.group, p, c.varName)
+				}
+			})
+		}
 	}
 }
 
