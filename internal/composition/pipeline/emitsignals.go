@@ -12,6 +12,22 @@ import (
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/telemetry"
 )
 
+// drainSpansChannel reads every span on ch and returns them as a slice.
+// capHint pre-allocates the result so large replays don't pay log₂(N)
+// growth-reallocation passes. The hint is advisory: a smaller hint is
+// still correct (append grows on demand) and a larger hint just trades
+// memory for speed.
+func drainSpansChannel(ch <-chan telemetry.Span, capHint int) []telemetry.Span {
+	if capHint < 0 {
+		capHint = 0
+	}
+	out := make([]telemetry.Span, 0, capHint)
+	for sp := range ch {
+		out = append(out, sp)
+	}
+	return out
+}
+
 // EmitSignalsWorkflow encapsulates the --emit-signals headless run:
 // ingest spans (replay file or live providers for a brief window),
 // build the forest, scan local skills, extract signals, encode as JSON
@@ -70,10 +86,7 @@ func (w *EmitSignalsWorkflow) Run() int {
 	}
 	spansCh := NewSpanSource(sourceCtx, w.replayFile, w.bootstrap, SourceConfig{BufSize: w.cfg.BufSize})
 
-	var allSpans []telemetry.Span
-	for sp := range spansCh {
-		allSpans = append(allSpans, sp)
-	}
+	allSpans := drainSpansChannel(spansCh, w.cfg.BufSize)
 
 	forest := telemetry.BuildForests(allSpans)
 
