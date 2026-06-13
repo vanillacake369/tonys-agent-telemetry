@@ -2,10 +2,18 @@ package pipeline
 
 import (
 	"context"
+	"log"
 	"sync/atomic"
 
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/telemetry"
 )
+
+// dropLogInterval is how often a sustained drop spell emits a running
+// total. The first drop ALSO logs (so the operator sees something the
+// moment back-pressure begins). Pick a value coarse enough to avoid log
+// flooding but fine enough to catch sustained issues — 1000 drops at
+// 1k spans/s = roughly one log per second of saturation.
+const dropLogInterval int64 = 1000
 
 // FanOut multiplexes one Span source into three downstream channels:
 // one for the TUI batcher, one for the optional OTLP exporter, one for
@@ -24,6 +32,10 @@ import (
 type FanOut struct {
 	cfg                FanOutConfig
 	droppedExportSpans atomic.Int64
+	// logf surfaces back-pressure events. Defaults to log.Printf so a
+	// stuck remote OTLP collector is at least DISCOVERABLE under
+	// TAT_DEBUG=1. Tests overwrite this to capture the messages.
+	logf func(format string, args ...any)
 }
 
 // NewFanOut returns a FanOut configured per cfg.
@@ -31,7 +43,7 @@ func NewFanOut(cfg FanOutConfig) *FanOut {
 	if cfg.BufSize <= 0 {
 		cfg.BufSize = DefaultConfig().FanOut.BufSize
 	}
-	return &FanOut{cfg: cfg}
+	return &FanOut{cfg: cfg, logf: log.Printf}
 }
 
 // DroppedExportSpans returns the number of spans dropped on the OTLP
@@ -116,7 +128,13 @@ func (f *FanOut) dispatch(ctx context.Context, sp telemetry.Span, tuiHand, expor
 		select {
 		case exportHand <- sp:
 		default:
-			f.droppedExportSpans.Add(1)
+			n := f.droppedExportSpans.Add(1)
+			// First drop + every dropLogInterval thereafter: an operator
+			// running under TAT_DEBUG=1 sees that the export pipe is
+			// saturated rather than silently losing spans.
+			if n == 1 || n%dropLogInterval == 0 {
+				f.logf("fanout: OTLP export back-pressured, dropped span (total dropped: %d)", n)
+			}
 		}
 	default: // Block
 		select {
