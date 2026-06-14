@@ -106,12 +106,14 @@ func (d *DAGTab) Update(msg tea.Msg) (TabModel, tea.Cmd) {
 		d.spans = append(d.spans, msg.Span)
 		d.spans = capSpans(d.spans, resolveSpanCap())
 		d.rebuildTraces()
+		d.refreshActiveGraph()
 		return d, nil
 	case SpanBatchMsg:
 		d.spans = append(d.spans, msg.Spans...)
 		// Cap AFTER appending so a single huge batch still respects the limit.
 		d.spans = capSpans(d.spans, resolveSpanCap())
 		d.rebuildTraces()
+		d.refreshActiveGraph()
 		return d, nil
 	case tea.KeyMsg:
 		return d.handleKey(msg)
@@ -375,6 +377,28 @@ func (d *DAGTab) rebuildTraces() {
 	d.traces = traces
 	if d.traceCursor >= len(d.traces) {
 		d.traceCursor = 0
+	}
+}
+
+// refreshActiveGraph re-flattens the active trace so the graph view
+// reflects spans that arrived after the user drilled in. Without this,
+// d.flatNodes captured at drill-in time stays stale until the user
+// escapes and re-enters — making live ingest invisible mid-trace.
+//
+// nodeCursor is clamped to the new bound so cursors past end of the
+// post-refresh slice snap to the last node rather than panicking on
+// View(). If activeTrace disappeared from the trace set (theoretical;
+// cap eviction), flatNodes ends up nil and cursor resets to 0.
+func (d *DAGTab) refreshActiveGraph() {
+	if d.activeTrace == "" {
+		return
+	}
+	d.flatNodes = d.flattenTrace(d.activeTrace)
+	if d.nodeCursor >= len(d.flatNodes) {
+		d.nodeCursor = len(d.flatNodes) - 1
+	}
+	if d.nodeCursor < 0 {
+		d.nodeCursor = 0
 	}
 }
 
