@@ -76,11 +76,11 @@ func openWithCtx(ctx context.Context, path string) (*os.File, error) {
 // waitForOpen selects between ctx cancellation and the buffered result
 // channel populated by an opener goroutine. On ctx.Done, any *os.File
 // that already arrived is closed via a non-blocking drain so it does
-// not leak. Extracted from openWithCtx so the drain behaviour can be
+// not leak. Extracted from openWithCtx so the drain behavior can be
 // tested deterministically without racing against os.Open scheduling.
 //
 // The pre-select ctx.Err() check is deliberate: if the caller is
-// already cancelled when we're called, a Go select with both channels
+// already canceled when we're called, a Go select with both channels
 // ready picks pseudo-randomly — meaning the caller could receive a
 // valid *os.File they never asked for. The pre-check forces the
 // "caller already gave up" case onto the drain path every time.
