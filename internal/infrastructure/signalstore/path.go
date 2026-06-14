@@ -9,7 +9,7 @@ import (
 
 // maxSessionIDLen is the maximum number of characters allowed in the
 // sanitized session ID (before the ".jsonl" suffix). This is the SSoT
-// for the length cap documented in doc.go.
+// for the length cap documented in WIRE_FORMAT.md.
 const maxSessionIDLen = 200
 
 // ResolveStorePath returns the directory under which session JSONL files are
@@ -44,7 +44,7 @@ func ResolveStorePath() (string, error) {
 // SessionFilename returns the sanitized filename (including the ".jsonl"
 // suffix) for a given sessionID. It does not include the directory component.
 //
-// Sanitization rules (documented in doc.go):
+// Sanitization rules (documented in WIRE_FORMAT.md):
 //   - Empty sessionID returns an error.
 //   - All '/' characters are replaced with '_'.
 //   - A leading '.' is replaced with '_'.
