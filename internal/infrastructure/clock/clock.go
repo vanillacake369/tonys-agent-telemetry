@@ -32,7 +32,7 @@ type Real struct{}
 func (Real) Now() time.Time { return time.Now() }
 
 // Compile-time satisfaction proofs — Real / Fixed / Manual all satisfy
-// the Clock contract. Documented in ARCHITECTURE.md §2.
+// the Clock contract.
 var (
 	_ Clock = Real{}
 	_ Clock = Fixed{}
