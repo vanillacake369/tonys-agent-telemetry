@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/source/agentcli"
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/provider/claudecode"
+	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/source/agentcli"
 )
 
 // TestContract_BatchAndLive_AgreeOnSessionID is the load-bearing test for

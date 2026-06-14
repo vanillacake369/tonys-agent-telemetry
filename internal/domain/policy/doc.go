@@ -6,16 +6,16 @@
 //
 // Public surface:
 //
-//   Policy           — the parsed policy.toml configuration
-//   Decision         — Allow / Block + reason
-//   Engine           — evaluates PreToolUse / PostToolUse
-//   BudgetStore      — live per-session and per-day USD tracker (flock + atomic write)
-//   DenialLog        — append-only audit of every Block
-//   Denial           — one entry in the audit log
-//   LoadPolicy(path) — TOML parser
-//   NewEngine(policy, budget) *Engine
-//   NewBudgetStore(path) *BudgetStore
-//   NewDenialLog(path) *DenialLog
+//	Policy           — the parsed policy.toml configuration
+//	Decision         — Allow / Block + reason
+//	Engine           — evaluates PreToolUse / PostToolUse
+//	BudgetStore      — live per-session and per-day USD tracker (flock + atomic write)
+//	DenialLog        — append-only audit of every Block
+//	Denial           — one entry in the audit log
+//	LoadPolicy(path) — TOML parser
+//	NewEngine(policy, budget) *Engine
+//	NewBudgetStore(path) *BudgetStore
+//	NewDenialLog(path) *DenialLog
 //
 // Phase 5.6 status: thin façade over internal/control. Phase 6 will
 // rename the implementation directory to internal/policy.

@@ -458,6 +458,5 @@ func (d *DAGTab) View() string {
 	return ""
 }
 
-
 // (Format helpers extracted to dag_format.go — statusIcon, shortID,
 // treeStats, nodeLabel, fmtTokens, compactInt.)

@@ -13,8 +13,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/term"
 
-	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/event"
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/composition/pipeline"
+	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/event"
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/telemetry"
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/presentation/tui"
 )

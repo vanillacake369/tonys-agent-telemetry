@@ -210,4 +210,3 @@ func sortByIcon(s skill.SortBy) string {
 		return "⭐"
 	}
 }
-

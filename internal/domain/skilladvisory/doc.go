@@ -8,12 +8,12 @@
 //
 // Sub-system layout (all reachable through this namespace):
 //
-//   CatalogItem, Signal, SignalType, ExtractOpts, Recommendation,
-//   Skill                                         — domain value types
-//   Engine, NewEngine                             — recommendation engine
-//   DefaultExtractOpts, Extract                   — signal extraction
-//   ScanLocal                                     — installed-skill scan
-//   EnforceEvidence, FilterEvidenced              — evidence-policy gates
+//	CatalogItem, Signal, SignalType, ExtractOpts, Recommendation,
+//	Skill                                         — domain value types
+//	Engine, NewEngine                             — recommendation engine
+//	DefaultExtractOpts, Extract                   — signal extraction
+//	ScanLocal                                     — installed-skill scan
+//	EnforceEvidence, FilterEvidenced              — evidence-policy gates
 //
 // Pipeline: Forest → Extract(Forest, opts) → []Signal → Engine.Recommend(signals, catalog) → []Recommendation
 //

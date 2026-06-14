@@ -19,12 +19,12 @@ import (
 // provider.RecoverIngest. This goroutine reproduces that race window
 // deterministically by sleeping briefly before its first write.
 type sleepThenWriteIngestor struct {
-	id     string
-	spans  int
+	id      string
+	spans   int
 	preWait time.Duration
 }
 
-func (i *sleepThenWriteIngestor) ProviderID() string             { return i.id }
+func (i *sleepThenWriteIngestor) ProviderID() string              { return i.id }
 func (i *sleepThenWriteIngestor) Detect(ctx context.Context) bool { return true }
 func (i *sleepThenWriteIngestor) Ingest(ctx context.Context, out chan<- telemetry.Span) error {
 	defer provider.RecoverIngest(i.id, log.Printf)()

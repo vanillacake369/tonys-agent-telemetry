@@ -6,12 +6,12 @@
 //
 // Ubiquitous language:
 //
-//   SessionCost   — aggregate root (cost roll-up for one session)
-//   ModelStats    — value object (token + cost + turn rollup per model)
-//   ToolStat      — value object (tool name + invocation count)
-//   CostSummary   — aggregate across many SessionCosts
-//   Repository    — domain contract: "supplies SessionCosts from storage"
-//   Calculate     — domain service (delegates to internal/pricing SSoT)
+//	SessionCost   — aggregate root (cost roll-up for one session)
+//	ModelStats    — value object (token + cost + turn rollup per model)
+//	ToolStat      — value object (tool name + invocation count)
+//	CostSummary   — aggregate across many SessionCosts
+//	Repository    — domain contract: "supplies SessionCosts from storage"
+//	Calculate     — domain service (delegates to internal/pricing SSoT)
 //
 // Public surface (consumed by tui/tab_cost):
 //
@@ -21,11 +21,11 @@
 //
 // FDD feature ownership:
 //
-//   Feature                        Owner
-//   ─────────────────────────────  ─────
-//   Roll up tokens × rate → USD    Calculate (delegates to pricing)
-//   Discover costs across sources  Repository.Discover (per-source)
-//   Aggregate across sessions      Summarize (transitional — in data)
+//	Feature                        Owner
+//	─────────────────────────────  ─────
+//	Roll up tokens × rate → USD    Calculate (delegates to pricing)
+//	Discover costs across sources  Repository.Discover (per-source)
+//	Aggregate across sessions      Summarize (transitional — in data)
 //
 // Boundary (enforced by test/archtest):
 //

@@ -6,12 +6,12 @@
 //
 // Public surface (consumed by tui/tab_dag and tui/dag_layout):
 //
-//   Span, SpanNode      — value types (canonical OTel-shaped record)
-//   Registry            — provider runtime container
-//   ProviderIngestor    — live-ingest contract (implemented by provider/*)
-//   BuildForests([]Span) map[traceID][]*SpanNode
-//   BuildTrees([]Span)   map[traceID]*SpanNode    (legacy single-root)
-//   NewRegistry          — empty Registry constructor
+//	Span, SpanNode      — value types (canonical OTel-shaped record)
+//	Registry            — provider runtime container
+//	ProviderIngestor    — live-ingest contract (implemented by provider/*)
+//	BuildForests([]Span) map[traceID][]*SpanNode
+//	BuildTrees([]Span)   map[traceID]*SpanNode    (legacy single-root)
+//	NewRegistry          — empty Registry constructor
 //
 // Phase 5.4 status: thin façade over internal/telemetry. Phase 6
 // follow-up migrates the grid-layout engine (currently in

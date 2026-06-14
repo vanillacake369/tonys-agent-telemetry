@@ -6,14 +6,14 @@
 //
 // Public surface (consumed by tui/tab_trends):
 //
-//   Bucket           — one time-window aggregate (count + breakdown)
-//   SessionSnapshot  — the persisted unit (one row per session × interval)
-//   SnapshotEntry    — one signal entry inside a SessionSnapshot
-//   Store            — persistence handle (signalstore-backed)
-//   NewStore         — open or create the store directory
-//   Aggregate        — collapse SessionSnapshots into Buckets
-//   BuildLiveSnapshots — pre-persistence in-memory aggregation
-//   RoundedNow       — deterministic flush-window timestamp
+//	Bucket           — one time-window aggregate (count + breakdown)
+//	SessionSnapshot  — the persisted unit (one row per session × interval)
+//	SnapshotEntry    — one signal entry inside a SessionSnapshot
+//	Store            — persistence handle (signalstore-backed)
+//	NewStore         — open or create the store directory
+//	Aggregate        — collapse SessionSnapshots into Buckets
+//	BuildLiveSnapshots — pre-persistence in-memory aggregation
+//	RoundedNow       — deterministic flush-window timestamp
 //
 // Phase 5.7 status: thin façade over internal/{trends, signalstore}.
 // Phase 6 will move the flush scheduler (currently in
