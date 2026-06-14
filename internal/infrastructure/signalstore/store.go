@@ -1,13 +1,7 @@
-// Package signalstore — wire format contract documented in doc.go.
-//
-// Wire format (per file):
-//
-//	line 1:   Header JSON (see schema.go)
-//	line 2..N: SnapshotEntry JSON, one per Append call
-//
-// SnapshotEntry:
-//
-//	{ "captured_at": "2026-05-26T...", "signals": [ ...signal.Signal... ] }
+// Package signalstore persists []signal.Signal snapshots as one JSONL file
+// per session for longitudinal analysis. See WIRE_FORMAT.md (this directory)
+// for the full file format, rotation, concurrency, and schema-versioning
+// contract.
 package signalstore
 
 import (
