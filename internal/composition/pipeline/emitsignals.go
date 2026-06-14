@@ -107,7 +107,7 @@ func (w *EmitSignalsWorkflow) Run() int {
 	enc := json.NewEncoder(w.out)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(signals); err != nil {
-		fmt.Fprintf(w.errOut, "tonys-agent-telemetry: --emit-signals encode error: %v\n", err)
+		_, _ = fmt.Fprintf(w.errOut, "tonys-agent-telemetry: --emit-signals encode error: %v\n", err)
 		return 1
 	}
 	return 0

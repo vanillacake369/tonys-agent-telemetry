@@ -88,9 +88,9 @@ func (e *Exporter) Run(ctx context.Context, in <-chan telemetry.Span) error {
 }
 
 // flushOnShutdown POSTs whatever is left in the batch using a FRESH
-// context, not the just-cancelled run ctx. Without this, the deferred
+// context, not the just-canceled run ctx. Without this, the deferred
 // final flush ran under context.WithTimeout(cancelledCtx, ...) which
-// returned an already-cancelled child — every shutdown silently dropped
+// returned an already-canceled child — every shutdown silently dropped
 // the last batch. Errors are logged so operators running under
 // TAT_DEBUG=1 can see when the final push failed.
 func (e *Exporter) flushOnShutdown() {

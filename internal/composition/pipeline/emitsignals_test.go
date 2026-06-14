@@ -75,13 +75,13 @@ func benchmarkDrainSpansChannel(b *testing.B, n, hint int) {
 	}
 }
 
-// BenchmarkDrainSpansChannel_NoHint_10k models the pre-fix behaviour: the
+// BenchmarkDrainSpansChannel_NoHint_10k models the pre-fix behavior: the
 // drain slice grows from zero, paying ~log2(N) reallocation+copy passes.
 func BenchmarkDrainSpansChannel_NoHint_10k(b *testing.B) {
 	benchmarkDrainSpansChannel(b, 10000, 0)
 }
 
-// BenchmarkDrainSpansChannel_WithHint_10k models the post-fix behaviour:
+// BenchmarkDrainSpansChannel_WithHint_10k models the post-fix behavior:
 // passing the expected upper bound as capHint reduces growth allocations
 // to a single slice header.
 func BenchmarkDrainSpansChannel_WithHint_10k(b *testing.B) {

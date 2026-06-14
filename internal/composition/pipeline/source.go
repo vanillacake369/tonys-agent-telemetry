@@ -10,7 +10,7 @@ import (
 // NewSpanSource is the single source of truth for "where do spans come
 // from": either a replay file (snapshot.Player) or a live provider
 // bootstrap (telemetry.Registry). The returned channel is closed when
-// the source is exhausted (replay) or ctx is cancelled (both paths).
+// the source is exhausted (replay) or ctx is canceled (both paths).
 //
 // Both main.go's TUI entry and EmitSignalsWorkflow.Run go through this
 // function; the construction policy is owned in exactly one place.

@@ -31,7 +31,7 @@ func NewTUIBatcher(cfg BatcherConfig) *TUIBatcher {
 }
 
 // Run drains spans from in and calls sink with batches. Returns when
-// in closes or ctx is cancelled. A final flush is performed on exit.
+// in closes or ctx is canceled. A final flush is performed on exit.
 //
 // sink is called from a single goroutine; concurrency-safety of the
 // receiver is the caller's responsibility (Bubble Tea's p.Send is

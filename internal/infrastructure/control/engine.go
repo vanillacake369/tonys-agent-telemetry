@@ -91,7 +91,7 @@ func (e *Engine) PreToolUse(sessionID, tool, inputSummary string) Decision {
 }
 
 // denyAndLog builds a deny Decision, appends a matching Denial to the log,
-// and returns the Decision. Centralises the timestamp + log append that
+// and returns the Decision. Centralizes the timestamp + log append that
 // every deny branch needs — keeps the SSoT time.Now() count low and ensures
 // no future deny path forgets to write to the audit log.
 func (e *Engine) denyAndLog(sessionID, tool, reason, detail string) Decision {

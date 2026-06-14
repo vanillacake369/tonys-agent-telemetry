@@ -47,6 +47,13 @@ const maxVisibleNodes = 50
 // This avoids the diagonal staircase that pure col=depth produces for
 // long Claude tool chains (which would overflow the terminal width
 // after ~6 levels).
+//
+// TODO(refactor): cyclomatic complexity 71 (limit 25). Split positions /
+// colorRanges computation from grid styling into separate helpers
+// (renderGraphLayout + renderGraphStyle). Tracked as a P1 follow-up
+// alongside the renderGraph O(M·N) optimisation in MEMORY.md.
+//
+//nolint:gocyclo // see TODO above
 func (d *DAGTab) renderGraph(width int) string {
 	if len(d.flatNodes) == 0 {
 		return ""
@@ -403,7 +410,7 @@ func drawBox(grid [][]rune, x, y, w, h int, label string) {
 		grid[i][x] = '│'
 		grid[i][x+w-1] = '│'
 	}
-	// Label (one row at vertical centre).
+	// Label (one row at vertical center).
 	labelY := y + h/2
 	labelRunes := []rune(" " + label)
 	max := w - 2

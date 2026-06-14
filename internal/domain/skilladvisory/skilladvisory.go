@@ -18,7 +18,7 @@ type (
 	// CatalogItem is one best-practice catalog entry (skill / agent / template).
 	CatalogItem = catalog.Item
 
-	// Signal is one DAG-derived behavioural observation.
+	// Signal is one DAG-derived behavioral observation.
 	Signal = signal.Signal
 
 	// SignalType enumerates the signal categories.
@@ -27,7 +27,7 @@ type (
 	// Engine is the recommendation engine.
 	Engine = recommender.Engine
 
-	// ExtractOpts tunes Extract behaviour.
+	// ExtractOpts tunes Extract behavior.
 	ExtractOpts = signal.ExtractOpts
 
 	// Recommendation is an evidence-backed catalog suggestion.

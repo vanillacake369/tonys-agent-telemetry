@@ -19,7 +19,7 @@ type FIFOReader struct {
 func NewFIFOReader(path string) *FIFOReader { return &FIFOReader{path: path} }
 
 // Run returns a channel emitting Events from the FIFO. The channel is
-// closed when ctx is cancelled (or when openWithCtx returns an
+// closed when ctx is canceled (or when openWithCtx returns an
 // unrecoverable error — typically the FIFO was removed underneath
 // the reader).
 func (r *FIFOReader) Run(ctx context.Context) <-chan Event {
@@ -29,7 +29,7 @@ func (r *FIFOReader) Run(ctx context.Context) <-chan Event {
 		for ctx.Err() == nil {
 			f, err := openWithCtx(ctx, r.path)
 			if err != nil {
-				return // FIFO gone or ctx cancelled mid-open
+				return // FIFO gone or ctx canceled mid-open
 			}
 			scanLines(ctx, f, ch)
 			_ = f.Close()
@@ -114,7 +114,7 @@ func drainOpenResult(done <-chan openResult) {
 
 // scanLines reads parsed Events from f until EOF or ctx cancellation.
 // Malformed lines are silently skipped (consistent with the legacy
-// behaviour preserved by fifo_test.go).
+// behavior preserved by fifo_test.go).
 func scanLines(ctx context.Context, f *os.File, out chan<- Event) {
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {

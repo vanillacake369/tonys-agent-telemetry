@@ -181,7 +181,7 @@ func (d *DAGTab) renderSpanView() string {
 }
 
 // (renderSelectedSpanCompact removed — dead code since the graph view
-// dropped its right pane in favour of the inline header summary.)
+// dropped its right pane in favor of the inline header summary.)
 
 // renderSpanFull renders all known fields and attributes of a span.
 func (d *DAGTab) renderSpanFull(s telemetry.Span) string {
@@ -192,28 +192,28 @@ func (d *DAGTab) renderSpanFull(s telemetry.Span) string {
 	var sb strings.Builder
 	sb.WriteString(titleStyle.Render("Identity"))
 	sb.WriteString("\n")
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  trace_id "), valStyle.Render(s.TraceID)))
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  span_id  "), valStyle.Render(s.SpanID)))
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  parent   "), valStyle.Render(s.ParentSpanID)))
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  trace_id "), valStyle.Render(s.TraceID))
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  span_id  "), valStyle.Render(s.SpanID))
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  parent   "), valStyle.Render(s.ParentSpanID))
 	sb.WriteString("\n")
 
 	sb.WriteString(titleStyle.Render("GenAI"))
 	sb.WriteString("\n")
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  system   "), valStyle.Render(s.System)))
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  model    "), valStyle.Render(s.Model)))
-	sb.WriteString(fmt.Sprintf("%s %d / %d\n", labelStyle.Render("  tokens   "), s.InputTokens, s.OutputTokens))
-	sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  status   "), valStyle.Render(s.Status)))
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  system   "), valStyle.Render(s.System))
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  model    "), valStyle.Render(s.Model))
+	fmt.Fprintf(&sb, "%s %d / %d\n", labelStyle.Render("  tokens   "), s.InputTokens, s.OutputTokens)
+	fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  status   "), valStyle.Render(s.Status))
 	sb.WriteString("\n")
 
 	sb.WriteString(titleStyle.Render("Timing"))
 	sb.WriteString("\n")
 	if !s.StartTime.IsZero() {
-		sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  start    "), valStyle.Render(s.StartTime.Local().Format(time.RFC3339))))
+		fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  start    "), valStyle.Render(s.StartTime.Local().Format(time.RFC3339)))
 	}
 	if !s.EndTime.IsZero() {
-		sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  end      "), valStyle.Render(s.EndTime.Local().Format(time.RFC3339))))
+		fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  end      "), valStyle.Render(s.EndTime.Local().Format(time.RFC3339)))
 		if d := s.Duration(); d > 0 {
-			sb.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render("  duration "), valStyle.Render(d.String())))
+			fmt.Fprintf(&sb, "%s %s\n", labelStyle.Render("  duration "), valStyle.Render(d.String()))
 		}
 	}
 	sb.WriteString("\n")
@@ -226,9 +226,9 @@ func (d *DAGTab) renderSpanFull(s telemetry.Span) string {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		sb.WriteString(fmt.Sprintf("  %s %s\n",
+		fmt.Fprintf(&sb, "  %s %s\n",
 			labelStyle.Render(fmt.Sprintf("%-28s", k)),
-			valStyle.Render(s.Attrs[k])))
+			valStyle.Render(s.Attrs[k]))
 	}
 	return sb.String()
 }
@@ -238,7 +238,7 @@ type helpKey struct{ k, d string }
 func (d *DAGTab) renderHelp(keys []helpKey) string {
 	keyStyle := lipgloss.NewStyle().Foreground(colorSuccess).Bold(true)
 	descStyle := lipgloss.NewStyle().Foreground(colorDim)
-	var parts []string
+	parts := make([]string, 0, len(keys))
 	for _, kp := range keys {
 		parts = append(parts, keyStyle.Render("<"+kp.k+">")+" "+descStyle.Render(kp.d))
 	}

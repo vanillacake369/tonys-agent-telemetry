@@ -1,5 +1,5 @@
 // Package appconfig is the single source of truth for environment
-// variables and command-line flags that influence runtime behaviour.
+// variables and command-line flags that influence runtime behavior.
 // It exists to consolidate the scattered os.Getenv calls that lived
 // across internal/tui, internal/catalog, and individual provider
 // packages — each of which previously re-read environment values on
@@ -71,7 +71,7 @@ func Load() Config {
 	return c
 }
 
-// Cached returns a process-wide singleton Config initialised on first
+// Cached returns a process-wide singleton Config initialized on first
 // call. Convenience for hot paths that previously called os.Getenv
 // repeatedly; new code should prefer passing Config explicitly.
 var (

@@ -10,7 +10,7 @@ import (
 
 // WriteToFIFO writes a hook payload to the FIFO at DefaultFIFOPath
 // (the canonical TUI pipe). Returns nil immediately if the FIFO does
-// not exist (TUI not running — silent no-op, matching legacy behaviour).
+// not exist (TUI not running — silent no-op, matching legacy behavior).
 //
 // Timeout note: os.File.SetWriteDeadline is documented as effective
 // only on net.Conn-backed files; on a plain *os.File it returns
@@ -50,7 +50,7 @@ func writeWithTimeout(f *os.File, msg string, timeout time.Duration) error {
 	go func() {
 		_, err := f.WriteString(msg)
 		done <- err
-		f.Close()
+		_ = f.Close()
 	}()
 	select {
 	case err := <-done:

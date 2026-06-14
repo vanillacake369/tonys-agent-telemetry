@@ -18,7 +18,7 @@ import (
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/telemetry"
 )
 
-// yankCmd copies the JSON-marshalled span to the system clipboard and
+// yankCmd copies the JSON-marshaled span to the system clipboard and
 // dispatches a flash message reporting success or failure.
 func (d *DAGTab) yankCmd(s telemetry.Span) tea.Cmd {
 	return func() tea.Msg {
@@ -52,13 +52,13 @@ func buildEditCommand(s telemetry.Span) *exec.Cmd {
 	}
 	f, err := os.CreateTemp("", "tat-span-*.json")
 	if err != nil {
-		return exec.Command(editor, "/dev/null")
+		return exec.Command(editor, "/dev/null") //nolint:gosec // editor=$EDITOR is the user's own choice on their local machine
 	}
 	b, _ := json.MarshalIndent(s, "", "  ")
 	_, _ = f.Write(b)
 	path := f.Name()
 	_ = f.Close()
-	return exec.Command(editor, path)
+	return exec.Command(editor, path) //nolint:gosec // editor=$EDITOR is the user's own choice on their local machine
 }
 
 // clipboardCopy is a thin wrapper around the platform clipboard.
@@ -71,7 +71,7 @@ var clipboardCopy = func(text string) error {
 	}
 	for _, args := range candidates {
 		if _, err := exec.LookPath(args[0]); err == nil {
-			cmd := exec.Command(args[0], args[1:]...)
+			cmd := exec.Command(args[0], args[1:]...) //nolint:gosec // args comes from the hardcoded candidates list above; no user input
 			cmd.Stdin = strings.NewReader(text)
 			return cmd.Run()
 		}
