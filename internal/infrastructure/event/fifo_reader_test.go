@@ -9,7 +9,7 @@ import (
 )
 
 // TestWaitForOpen_ClosesOrphanedFileOnCtxCancel locks in the leak fix:
-// when ctx is already cancelled and the buffered result channel already
+// when ctx is already canceled and the buffered result channel already
 // holds a valid *os.File (the os.Open race window), waitForOpen MUST
 // close that file via drainOpenResult rather than leak the fd.
 func TestWaitForOpen_ClosesOrphanedFileOnCtxCancel(t *testing.T) {
@@ -17,8 +17,8 @@ func TestWaitForOpen_ClosesOrphanedFileOnCtxCancel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateTemp: %v", err)
 	}
-	if err := tmp.Close(); err != nil {
-		t.Fatalf("close temp file: %v", err)
+	if closeErr := tmp.Close(); closeErr != nil {
+		t.Fatalf("close temp file: %v", closeErr)
 	}
 
 	// Re-open so we get a fresh *os.File whose Close we can observe.
