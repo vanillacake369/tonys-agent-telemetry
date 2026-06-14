@@ -11,9 +11,10 @@ import (
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/signalstore"
 )
 
-// TestDocWireFormat asserts that the example wire format documented in doc.go
-// can be parsed into the expected Go types. A future Phase 3 implementer
-// should be able to copy this example as a test fixture.
+// TestDocWireFormat asserts that the example wire format documented in
+// WIRE_FORMAT.md can be parsed into the expected Go types. The example
+// JSONL below is the same canonical 3-line snippet shown in that doc;
+// keep them in sync.
 func TestDocWireFormat_ExampleParsesCorrectly(t *testing.T) {
 	// Canonical 3-line example:
 	//   line 1: Header JSON
