@@ -180,7 +180,6 @@ func (d *DAGTab) renderSpanView() string {
 		d.width, max(3, d.height), true)
 }
 
-
 // (renderSelectedSpanCompact removed — dead code since the graph view
 // dropped its right pane in favour of the inline header summary.)
 

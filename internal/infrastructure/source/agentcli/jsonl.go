@@ -484,4 +484,3 @@ func parseQueueStatus(content json.RawMessage) (taskID, status string) {
 	}
 	return taskID, status
 }
-

@@ -201,7 +201,7 @@ func TestTUI_DoesNotGrowItsImports(t *testing.T) {
 		"internal/infrastructure/catalog",
 		"internal/infrastructure/control",
 		"internal/infrastructure/event",
-		"internal/domain/hookconfig", // added Phase 5.1
+		"internal/domain/hookconfig",              // added Phase 5.1
 		"internal/infrastructure/source/agentcli", // Phase L1 (replaces internal/data)
 		"internal/infrastructure/platform",
 		"internal/infrastructure/provider/claudecode",

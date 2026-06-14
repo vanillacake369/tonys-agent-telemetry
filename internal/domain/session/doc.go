@@ -7,14 +7,14 @@
 //
 // Ubiquitous language:
 //
-//   Session       — aggregate root (one user × agent session)
-//   Turn          — value object (one user/assistant exchange, preview)
-//   DetailTurn    — value object (full-fidelity turn for detail view)
-//   ToolCall      — value object (tool_use invocation inside a turn)
-//   FileChange    — value object (file touched by a tool)
-//   Agent         — value object (Claude subagent definition)
-//   ProviderName  — value object (agent CLI identifier: claude/codex/gemini)
-//   Repository    — domain contract: "supplies Sessions from durable storage"
+//	Session       — aggregate root (one user × agent session)
+//	Turn          — value object (one user/assistant exchange, preview)
+//	DetailTurn    — value object (full-fidelity turn for detail view)
+//	ToolCall      — value object (tool_use invocation inside a turn)
+//	FileChange    — value object (file touched by a tool)
+//	Agent         — value object (Claude subagent definition)
+//	ProviderName  — value object (agent CLI identifier: claude/codex/gemini)
+//	Repository    — domain contract: "supplies Sessions from durable storage"
 //
 // Public surface (consumed by tui/tab_sessions, tui/detail_view):
 //
@@ -27,13 +27,13 @@
 //
 // FDD feature ownership:
 //
-//   Feature                        Owner
-//   ─────────────────────────────  ─────
-//   List discovered sessions       session.DiscoverAllSessions
-//   Preview a session (5 turns)    Repository.Preview
-//   Show full conversation         Repository.Full
-//   Show files touched in session  Repository.FileChanges
-//   Resume command for session     Repository.ResumeCommand
+//	Feature                        Owner
+//	─────────────────────────────  ─────
+//	List discovered sessions       session.DiscoverAllSessions
+//	Preview a session (5 turns)    Repository.Preview
+//	Show full conversation         Repository.Full
+//	Show files touched in session  Repository.FileChanges
+//	Resume command for session     Repository.ResumeCommand
 //
 // Boundary (enforced by test/archtest):
 //

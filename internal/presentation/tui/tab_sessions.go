@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/source/agentcli"
 	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/platform"
+	"github.com/vanillacake369/tonys-agent-telemetry/internal/infrastructure/source/agentcli"
 )
 
 // SessionsLoadedMsg is sent when DiscoverSessions completes.
