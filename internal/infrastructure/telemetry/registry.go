@@ -40,7 +40,7 @@ func (r *Registry) Register(i ProviderIngestor) {
 // StartAll runs Detect on every registered ingestor in registration order.
 // For each one that reports detected, launches its Ingest in a tracked
 // goroutine writing to out. Returns when all Detect calls have completed;
-// the launched goroutines run until ctx is cancelled or their Ingest
+// the launched goroutines run until ctx is canceled or their Ingest
 // returns naturally.
 func (r *Registry) StartAll(ctx context.Context, out chan<- Span) {
 	r.mu.Lock()

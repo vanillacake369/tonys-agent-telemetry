@@ -19,7 +19,7 @@ Flags:
   --emit-signals           Extract signals (stalled_node, duplicate_subagent_work,
                            unused_installed_skill, failed_handoff) from the
                            ingested spans and print as JSON to stdout, then exit.
-                           Combine with --replay to analyse a recorded session.
+                           Combine with --replay to analyze a recorded session.
 
 Environment:
   TONYS_OTLP_BIND          OTLP receiver bind addr (default 127.0.0.1:4318)

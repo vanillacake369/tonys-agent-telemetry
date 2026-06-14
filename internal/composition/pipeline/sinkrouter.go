@@ -33,7 +33,7 @@ func NewSinkRouter(exportURL, snapshotPath string) *SinkRouter {
 // close.
 //
 // When the snapshot recorder fails to construct, the branch is drained
-// and the error is logged — the original main.go behaviour. The export
+// and the error is logged — the original main.go behavior. The export
 // URL is not validated here (the exporter does its own error handling
 // asynchronously).
 func (r *SinkRouter) Wire(ctx context.Context, exportCh, recordCh <-chan telemetry.Span) {

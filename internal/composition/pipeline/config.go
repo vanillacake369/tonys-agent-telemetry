@@ -14,7 +14,7 @@ import "time"
 // Config aggregates every tunable knob the pipeline exposes. main.go
 // builds one Config from CLI flags + env vars and threads it through
 // the constructors below. Defaults match the historical main.go values
-// so behaviour is preserved across the Phase 2 extraction.
+// so behavior is preserved across the Phase 2 extraction.
 type Config struct {
 	Source      SourceConfig
 	FanOut      FanOutConfig
@@ -46,7 +46,7 @@ type FanOutConfig struct {
 	// modes:
 	//
 	//   Block — block all branches until OTLP catches up (legacy
-	//           behaviour preserved across the Phase 2 split).
+	//           behavior preserved across the Phase 2 split).
 	//   Drop  — drop the span on the OTLP branch only and increment
 	//           DroppedExportSpans counter; TUI + snapshot branches
 	//           remain lossless.

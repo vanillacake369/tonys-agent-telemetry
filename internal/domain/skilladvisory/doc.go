@@ -1,6 +1,6 @@
 // Package skilladvisory is the Skill Advisory bounded context.
 //
-// One concept: DAG-derived behavioural signals are matched against a
+// One concept: DAG-derived behavioral signals are matched against a
 // best-practice catalog to produce evidence-backed recommendations.
 // "Use this skill" is only ever stated with a Signal pointer + a
 // CatalogItem citation; the recommender package enforces that

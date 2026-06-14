@@ -8,7 +8,7 @@ package tui
 // below fail the build the moment any TabModel implementation drifts
 // from the contract.
 //
-// Why one file: TabModel is declared in app.go, and one centralised
+// Why one file: TabModel is declared in app.go, and one centralized
 // proof location makes it impossible to add a new Tab without also
 // asserting its interface satisfaction. Per-file assertions would
 // scatter the contract and let a typo escape into runtime.

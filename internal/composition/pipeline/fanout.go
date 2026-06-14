@@ -24,7 +24,7 @@ const dropLogInterval int64 = 1000
 //     per-branch worker goroutines via internal hand-off channels.
 //   - Each worker owns its downstream channel and is the only writer +
 //     closer. Workers see ctx.Done() and exit.
-//   - The OTLP worker honours OTLPDropPolicy: when Drop, a full branch
+//   - The OTLP worker honors OTLPDropPolicy: when Drop, a full branch
 //     buffer drops the span and increments DroppedExportSpans; the
 //     TUI and snapshot branches remain lossless regardless of mode.
 //
@@ -53,7 +53,7 @@ func (f *FanOut) DroppedExportSpans() int64 {
 }
 
 // Split fans out `in` into (tuiCh, exportCh, recordCh). All three
-// channels close after `in` closes or ctx is cancelled, whichever
+// channels close after `in` closes or ctx is canceled, whichever
 // comes first. Callers must consume all three to avoid worker stalls
 // when DropPolicy=Block on the export branch.
 func (f *FanOut) Split(ctx context.Context, in <-chan telemetry.Span) (tuiCh, exportCh, recordCh <-chan telemetry.Span) {

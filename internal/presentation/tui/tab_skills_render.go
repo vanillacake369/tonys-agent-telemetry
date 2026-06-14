@@ -73,7 +73,8 @@ func (t SkillsTab) renderCatalogSection(width int) string {
 		rows = append(rows, lipgloss.NewStyle().Foreground(colorText).Render(line))
 	}
 
-	parts := []string{sep, titleLine}
+	parts := make([]string, 0, 2+len(rows)+1)
+	parts = append(parts, sep, titleLine)
 	parts = append(parts, rows...)
 	parts = append(parts, attributionLine)
 	return strings.Join(parts, "\n")

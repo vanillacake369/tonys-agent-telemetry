@@ -123,10 +123,10 @@ func TestExporter_FlushesOnTimeout(t *testing.T) {
 }
 
 // TestExporter_FlushesLastBatchOnCtxCancel pins the F6b fix: when the
-// run context is cancelled with a non-empty batch, the shutdown flush
+// run context is canceled with a non-empty batch, the shutdown flush
 // must still POST. Before the fix, defer e.flush(ctx) was called with
-// the just-cancelled ctx, so context.WithTimeout(cancelledCtx, ...)
-// returned an already-cancelled child and the HTTP request failed
+// the just-canceled ctx, so context.WithTimeout(cancelledCtx, ...)
+// returned an already-canceled child and the HTTP request failed
 // immediately — silently dropping the last batch on graceful shutdown.
 func TestExporter_FlushesLastBatchOnCtxCancel(t *testing.T) {
 	var received atomic.Int32
